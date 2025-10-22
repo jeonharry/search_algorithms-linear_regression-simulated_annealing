@@ -13,10 +13,10 @@ def dls(current, actions, depth, checked):
                 return result
     return None
 
-def ids(state):
-    depth=0
+def ids(initial_state):
+    depth = 0
     while True:
-        result=dls(state, [], depth,[])
+        result = dls(initial_state, [], depth,[])
         if result is not None:
             return result
         depth+=1
