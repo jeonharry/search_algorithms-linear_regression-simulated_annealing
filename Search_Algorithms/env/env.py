@@ -76,7 +76,7 @@ class GameState:
         self._step = step
         self._original_grid = original_grid
         self._grid_world_ref = grid_world_ref
-                if self._enemy_path:
+        if self._enemy_path:
             self._step % len(self._enemy_path)
         else:
             self._cycle = None
