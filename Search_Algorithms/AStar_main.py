@@ -74,6 +74,17 @@ def is_enemy_blocking(agent_pos, successors, enemy_pos):
 def astar(initial_state):
     import heapq
     
+    enemy_path = initial_state.get_enemy_path()
+    cycle_length = len(enemy_path) if enemy_path else 1
+    
+    initial_enemy_pos = initial_state.get_enemy_position()
+    initial_enemy_step = 0
+    if initial_enemy_pos and enemy_path:
+        try:
+            initial_enemy_step = enemy_path.index(initial_enemy_pos)
+        except ValueError:
+            initial_enemy_step = 0
+    
     def heuristic(state, weight=2):
         agent_pos = state.get_agent_position()
         targets = state.get_targets_positions()
@@ -93,7 +104,7 @@ def astar(initial_state):
         
         return h * weight
     
-    def search_to_next_target(start_state):
+    def search_to_next_target(start_state, base_actions_count):
         frontier = []
         counter = 0
         heapq.heappush(frontier, (heuristic(start_state), counter, 0, start_state, []))
@@ -107,8 +118,8 @@ def astar(initial_state):
             
             agent_pos = current_state.get_agent_position()
             targets_tuple = tuple(sorted(current_state.get_targets_positions()))
-            enemy_pos = current_state.get_enemy_position()
-            state_key = (agent_pos, targets_tuple, enemy_pos)
+            enemy_step = (initial_enemy_step + base_actions_count + len(actions)) % cycle_length
+            state_key = (agent_pos, targets_tuple, enemy_step)
             
             if state_key in visited and visited[state_key] <= g:
                 continue
@@ -130,8 +141,8 @@ def astar(initial_state):
                 
                 next_agent_pos = next_state.get_agent_position()
                 next_targets_tuple = tuple(sorted(next_state.get_targets_positions()))
-                next_enemy_pos = next_state.get_enemy_position()
-                next_state_key = (next_agent_pos, next_targets_tuple, next_enemy_pos)
+                next_enemy_step = (initial_enemy_step + base_actions_count + len(actions) + 1) % cycle_length
+                next_state_key = (next_agent_pos, next_targets_tuple, next_enemy_step)
                 
                 new_g = g + cost
                 
@@ -149,7 +160,7 @@ def astar(initial_state):
     initial_targets_count = len(initial_state.get_targets_positions())
     
     for target_num in range(initial_targets_count):
-        actions, new_state, nodes = search_to_next_target(current_state)
+        actions, new_state, nodes = search_to_next_target(current_state, len(total_actions))
         
         if actions is None:
             return []
@@ -162,6 +173,17 @@ def astar(initial_state):
 
 def astar_with_wait(initial_state):
     import heapq
+    
+    enemy_path = initial_state.get_enemy_path()
+    cycle_length = len(enemy_path) if enemy_path else 1
+    
+    initial_enemy_pos = initial_state.get_enemy_position()
+    initial_enemy_step = 0
+    if initial_enemy_pos and enemy_path:
+        try:
+            initial_enemy_step = enemy_path.index(initial_enemy_pos)
+        except ValueError:
+            initial_enemy_step = 0
     
     def heuristic(state):
         agent_pos = state.get_agent_position()
@@ -182,7 +204,7 @@ def astar_with_wait(initial_state):
         
         return h * 2.5
     
-    def search_to_next_target(start_state):
+    def search_to_next_target(start_state, base_actions_count):
         frontier = []
         counter = 0
         heapq.heappush(frontier, (heuristic(start_state), counter, 0, start_state, []))
@@ -196,8 +218,8 @@ def astar_with_wait(initial_state):
             
             agent_pos = current_state.get_agent_position()
             targets_tuple = tuple(sorted(current_state.get_targets_positions()))
-            enemy_pos = current_state.get_enemy_position()
-            state_key = (agent_pos, targets_tuple, enemy_pos)
+            enemy_step = (initial_enemy_step + base_actions_count + len(actions)) % cycle_length
+            state_key = (agent_pos, targets_tuple, enemy_step)
             
             if state_key in visited and visited[state_key] <= g:
                 continue
@@ -213,9 +235,9 @@ def astar_with_wait(initial_state):
             if current_targets < start_targets:
                 return actions, current_state, nodes_expanded
             
+            enemy_pos = current_state.get_enemy_position()
             successors = list(current_state.get_successors())
-            
-            all_successors = current_state.get_successors(toward_walls=True)
+            all_successors = list(current_state.get_successors(toward_walls=True))
             has_wall = len(all_successors) > len(successors)
             
             if has_wall and enemy_pos is not None:
@@ -231,8 +253,8 @@ def astar_with_wait(initial_state):
                 
                 next_agent_pos = next_state.get_agent_position()
                 next_targets_tuple = tuple(sorted(next_state.get_targets_positions()))
-                next_enemy_pos = next_state.get_enemy_position()
-                next_state_key = (next_agent_pos, next_targets_tuple, next_enemy_pos)
+                next_enemy_step = (initial_enemy_step + base_actions_count + len(actions) + 1) % cycle_length
+                next_state_key = (next_agent_pos, next_targets_tuple, next_enemy_step)
                 
                 new_g = g + cost
                 
@@ -250,7 +272,7 @@ def astar_with_wait(initial_state):
     initial_targets_count = len(initial_state.get_targets_positions())
     
     for target_num in range(initial_targets_count):
-        actions, new_state, nodes = search_to_next_target(current_state)
+        actions, new_state, nodes = search_to_next_target(current_state, len(total_actions))
         
         if actions is None:
             return []
@@ -262,4 +284,4 @@ def astar_with_wait(initial_state):
     return total_actions
 
 if __name__ == "__main__":
-    play("easy", astar, delay=50)
+    play("hard", astar, delay=50)

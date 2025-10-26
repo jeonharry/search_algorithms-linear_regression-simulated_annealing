@@ -21,7 +21,7 @@ def is_enemy_blocking(agent_pos, successors, enemy_pos):
     
     return safe_moves == 0
 
-def dls_recursive(state, path, depth, depth_limit, visited):
+def dls_recursive(state, path, depth, depth_limit, visited, initial_enemy_step, cycle_length):
     if state.is_goal_state():
         return path
     
@@ -30,8 +30,8 @@ def dls_recursive(state, path, depth, depth_limit, visited):
     
     current_position = state.get_agent_position()
     current_targets = frozenset(state.get_targets_positions())
-    enemy_position = state.get_enemy_position()
-    state_tuple = (current_position, current_targets, enemy_position, depth % 20)
+    enemy_step = (initial_enemy_step + len(path)) % cycle_length
+    state_tuple = (current_position, current_targets, enemy_step)
     
     if state_tuple in visited:
         return None
@@ -42,22 +42,33 @@ def dls_recursive(state, path, depth, depth_limit, visited):
         if next_state.is_collision_state():
             continue
         
-        result = dls_recursive(next_state, path + [action], depth + 1, depth_limit, visited)
+        result = dls_recursive(next_state, path + [action], depth + 1, depth_limit, visited, initial_enemy_step, cycle_length)
         if result is not None:
             return result
     
     return None
 
 def ids(initial_state, max_depth=100):
+    enemy_path = initial_state.get_enemy_path()
+    cycle_length = len(enemy_path) if enemy_path else 1
+    
+    initial_enemy_pos = initial_state.get_enemy_position()
+    initial_enemy_step = 0
+    if initial_enemy_pos and enemy_path:
+        try:
+            initial_enemy_step = enemy_path.index(initial_enemy_pos)
+        except ValueError:
+            initial_enemy_step = 0
+    
     for depth_limit in range(1, max_depth):
         visited = set()
-        result = dls_recursive(initial_state, [], 0, depth_limit, visited)
+        result = dls_recursive(initial_state, [], 0, depth_limit, visited, initial_enemy_step, cycle_length)
         if result is not None:
             return result
     
     return []
 
-def dls_recursive_with_wait(state, path, depth, depth_limit, visited):
+def dls_recursive_with_wait(state, path, depth, depth_limit, visited, initial_enemy_step, cycle_length):
     if state.is_goal_state():
         return path
     
@@ -66,17 +77,17 @@ def dls_recursive_with_wait(state, path, depth, depth_limit, visited):
     
     current_position = state.get_agent_position()
     current_targets = frozenset(state.get_targets_positions())
-    enemy_position = state.get_enemy_position()
-    state_tuple = (current_position, current_targets, enemy_position, depth % 20)
+    enemy_step = (initial_enemy_step + len(path)) % cycle_length
+    state_tuple = (current_position, current_targets, enemy_step)
     
     if state_tuple in visited:
         return None
     
     visited.add(state_tuple)
     
+    enemy_position = state.get_enemy_position()
     successors = list(state.get_successors())
-    
-    all_successors = state.get_successors(toward_walls=True)
+    all_successors = list(state.get_successors(toward_walls=True))
     has_wall = len(all_successors) > len(successors)
     
     if has_wall and enemy_position is not None:
@@ -90,16 +101,27 @@ def dls_recursive_with_wait(state, path, depth, depth_limit, visited):
         if next_state.is_collision_state():
             continue
         
-        result = dls_recursive_with_wait(next_state, path + [action], depth + 1, depth_limit, visited)
+        result = dls_recursive_with_wait(next_state, path + [action], depth + 1, depth_limit, visited, initial_enemy_step, cycle_length)
         if result is not None:
             return result
     
     return None
 
 def ids_with_wait(initial_state, max_depth=100):
+    enemy_path = initial_state.get_enemy_path()
+    cycle_length = len(enemy_path) if enemy_path else 1
+    
+    initial_enemy_pos = initial_state.get_enemy_position()
+    initial_enemy_step = 0
+    if initial_enemy_pos and enemy_path:
+        try:
+            initial_enemy_step = enemy_path.index(initial_enemy_pos)
+        except ValueError:
+            initial_enemy_step = 0
+    
     for depth_limit in range(1, max_depth):
         visited = set()
-        result = dls_recursive_with_wait(initial_state, [], 0, depth_limit, visited)
+        result = dls_recursive_with_wait(initial_state, [], 0, depth_limit, visited, initial_enemy_step, cycle_length)
         if result is not None:
             return result
     

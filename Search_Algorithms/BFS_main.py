@@ -26,22 +26,26 @@ def bfs(initial_state):
     queue = deque()
     visited = set()
     
+    enemy_path = initial_state.get_enemy_path()
+    cycle_length = len(enemy_path) if enemy_path else 1
+    
+    initial_enemy_pos = initial_state.get_enemy_position()
+    initial_enemy_step = 0
+    if initial_enemy_pos and enemy_path:
+        try:
+            initial_enemy_step = enemy_path.index(initial_enemy_pos)
+        except ValueError:
+            initial_enemy_step = 0
+    
     start_position = initial_state.get_agent_position()
     targets = frozenset(initial_state.get_targets_positions())
-    enemy_position = initial_state.get_enemy_position()
-    step_count = 0
-    initial_state_tuple = (start_position, targets, enemy_position, step_count)
+    initial_state_tuple = (start_position, targets, initial_enemy_step)
     
-    queue.append((initial_state, [], step_count))
+    queue.append((initial_state, []))
     visited.add(initial_state_tuple)
     
-    max_steps = 500
-    
     while queue:
-        current_state, path, current_step = queue.popleft()
-        
-        if current_step > max_steps:
-            continue
+        current_state, path = queue.popleft()
         
         if current_state.is_goal_state():
             return path
@@ -52,13 +56,12 @@ def bfs(initial_state):
             
             next_position = next_state.get_agent_position()
             remaining_targets = frozenset(next_state.get_targets_positions())
-            next_enemy_position = next_state.get_enemy_position()
-            next_step = current_step + 1
-            next_state_tuple = (next_position, remaining_targets, next_enemy_position, next_step % 20)
+            enemy_step = (initial_enemy_step + len(path) + 1) % cycle_length
+            next_state_tuple = (next_position, remaining_targets, enemy_step)
             
             if next_state_tuple not in visited:
                 visited.add(next_state_tuple)
-                queue.append((next_state, path + [action], next_step))
+                queue.append((next_state, path + [action]))
     
     return []
 
@@ -66,22 +69,26 @@ def bfs_with_wait(initial_state):
     queue = deque()
     visited = set()
     
+    enemy_path = initial_state.get_enemy_path()
+    cycle_length = len(enemy_path) if enemy_path else 1
+    
+    initial_enemy_pos = initial_state.get_enemy_position()
+    initial_enemy_step = 0
+    if initial_enemy_pos and enemy_path:
+        try:
+            initial_enemy_step = enemy_path.index(initial_enemy_pos)
+        except ValueError:
+            initial_enemy_step = 0
+    
     start_position = initial_state.get_agent_position()
     targets = frozenset(initial_state.get_targets_positions())
-    enemy_position = initial_state.get_enemy_position()
-    step_count = 0
-    initial_state_tuple = (start_position, targets, enemy_position, step_count)
+    initial_state_tuple = (start_position, targets, initial_enemy_step)
     
-    queue.append((initial_state, [], step_count))
+    queue.append((initial_state, []))
     visited.add(initial_state_tuple)
     
-    max_steps = 500
-    
     while queue:
-        current_state, path, current_step = queue.popleft()
-        
-        if current_step > max_steps:
-            continue
+        current_state, path = queue.popleft()
         
         if current_state.is_goal_state():
             return path
@@ -90,8 +97,7 @@ def bfs_with_wait(initial_state):
         enemy_position = current_state.get_enemy_position()
         
         successors = list(current_state.get_successors())
-        
-        all_successors = current_state.get_successors(toward_walls=True)
+        all_successors = list(current_state.get_successors(toward_walls=True))
         has_wall = len(all_successors) > len(successors)
         
         if has_wall and enemy_position is not None:
@@ -107,15 +113,14 @@ def bfs_with_wait(initial_state):
             
             next_position = next_state.get_agent_position()
             remaining_targets = frozenset(next_state.get_targets_positions())
-            next_enemy_position = next_state.get_enemy_position()
-            next_step = current_step + 1
-            next_state_tuple = (next_position, remaining_targets, next_enemy_position, next_step % 20)
+            enemy_step = (initial_enemy_step + len(path) + 1) % cycle_length
+            next_state_tuple = (next_position, remaining_targets, enemy_step)
             
             if next_state_tuple not in visited:
                 visited.add(next_state_tuple)
-                queue.append((next_state, path + [action], next_step))
+                queue.append((next_state, path + [action]))
     
     return []
 
 if __name__ == "__main__":
-    play('easy', bfs, delay=50)
+    play('easy', bfs_with_wait, delay=50)

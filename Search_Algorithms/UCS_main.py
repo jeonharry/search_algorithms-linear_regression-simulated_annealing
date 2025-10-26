@@ -27,50 +27,52 @@ def ucs(initial_state):
     counter = 0
     visited = {}
     
+    enemy_path = initial_state.get_enemy_path()
+    cycle_length = len(enemy_path) if enemy_path else 1
+    
+    initial_enemy_pos = initial_state.get_enemy_position()
+    initial_enemy_step = 0
+    if initial_enemy_pos and enemy_path:
+        try:
+            initial_enemy_step = enemy_path.index(initial_enemy_pos)
+        except ValueError:
+            initial_enemy_step = 0
+    
     start_position = initial_state.get_agent_position()
     targets = frozenset(initial_state.get_targets_positions())
-    enemy_position = initial_state.get_enemy_position()
-    step_count = 0
-    initial_state_tuple = (start_position, targets, enemy_position, step_count)
+    initial_state_tuple = (start_position, targets, initial_enemy_step)
     
-    heapq.heappush(priority_queue, (0, counter, initial_state, [], step_count))
+    heapq.heappush(priority_queue, (0, counter, initial_state, []))
     counter += 1
     visited[initial_state_tuple] = 0
     
-    max_steps = 500
-    
     while priority_queue:
-        current_cost, _, current_state, path, current_step = heapq.heappop(priority_queue)
+        current_cost, _, current_state, path = heapq.heappop(priority_queue)
         
-        if current_step > max_steps:
+        current_position = current_state.get_agent_position()
+        current_targets = frozenset(current_state.get_targets_positions())
+        enemy_step = (initial_enemy_step + len(path)) % cycle_length
+        current_state_tuple = (current_position, current_targets, enemy_step)
+        
+        if current_cost > visited.get(current_state_tuple, float('inf')):
             continue
         
         if current_state.is_goal_state():
             return path
-        
-        current_position = current_state.get_agent_position()
-        current_targets = frozenset(current_state.get_targets_positions())
-        enemy_position = current_state.get_enemy_position()
-        current_state_tuple = (current_position, current_targets, enemy_position, current_step % 20)
-        
-        if current_cost > visited.get(current_state_tuple, float('inf')):
-            continue
         
         for action, step_cost, next_state in current_state.get_successors():
             if next_state.is_collision_state():
                 continue
             
             new_cost = current_cost + step_cost
-            
             next_position = next_state.get_agent_position()
             remaining_targets = frozenset(next_state.get_targets_positions())
-            next_enemy_position = next_state.get_enemy_position()
-            next_step = current_step + 1
-            next_state_tuple = (next_position, remaining_targets, next_enemy_position, next_step % 20)
+            next_enemy_step = (initial_enemy_step + len(path) + 1) % cycle_length
+            next_state_tuple = (next_position, remaining_targets, next_enemy_step)
             
             if new_cost < visited.get(next_state_tuple, float('inf')):
                 visited[next_state_tuple] = new_cost
-                heapq.heappush(priority_queue, (new_cost, counter, next_state, path + [action], next_step))
+                heapq.heappush(priority_queue, (new_cost, counter, next_state, path + [action]))
                 counter += 1
     
     return []
@@ -80,38 +82,42 @@ def ucs_with_wait(initial_state):
     counter = 0
     visited = {}
     
+    enemy_path = initial_state.get_enemy_path()
+    cycle_length = len(enemy_path) if enemy_path else 1
+    
+    initial_enemy_pos = initial_state.get_enemy_position()
+    initial_enemy_step = 0
+    if initial_enemy_pos and enemy_path:
+        try:
+            initial_enemy_step = enemy_path.index(initial_enemy_pos)
+        except ValueError:
+            initial_enemy_step = 0
+    
     start_position = initial_state.get_agent_position()
     targets = frozenset(initial_state.get_targets_positions())
-    enemy_position = initial_state.get_enemy_position()
-    step_count = 0
-    initial_state_tuple = (start_position, targets, enemy_position, step_count)
+    initial_state_tuple = (start_position, targets, initial_enemy_step)
     
-    heapq.heappush(priority_queue, (0, counter, initial_state, [], step_count))
+    heapq.heappush(priority_queue, (0, counter, initial_state, []))
     counter += 1
     visited[initial_state_tuple] = 0
     
-    max_steps = 500
-    
     while priority_queue:
-        current_cost, _, current_state, path, current_step = heapq.heappop(priority_queue)
+        current_cost, _, current_state, path = heapq.heappop(priority_queue)
         
-        if current_step > max_steps:
+        current_position = current_state.get_agent_position()
+        current_targets = frozenset(current_state.get_targets_positions())
+        enemy_step = (initial_enemy_step + len(path)) % cycle_length
+        current_state_tuple = (current_position, current_targets, enemy_step)
+        
+        if current_cost > visited.get(current_state_tuple, float('inf')):
             continue
         
         if current_state.is_goal_state():
             return path
         
-        current_position = current_state.get_agent_position()
-        current_targets = frozenset(current_state.get_targets_positions())
         enemy_position = current_state.get_enemy_position()
-        current_state_tuple = (current_position, current_targets, enemy_position, current_step % 20)
-        
-        if current_cost > visited.get(current_state_tuple, float('inf')):
-            continue
-        
         successors = list(current_state.get_successors())
-        
-        all_successors = current_state.get_successors(toward_walls=True)
+        all_successors = list(current_state.get_successors(toward_walls=True))
         has_wall = len(all_successors) > len(successors)
         
         if has_wall and enemy_position is not None:
@@ -126,19 +132,17 @@ def ucs_with_wait(initial_state):
                 continue
             
             new_cost = current_cost + step_cost
-            
             next_position = next_state.get_agent_position()
             remaining_targets = frozenset(next_state.get_targets_positions())
-            next_enemy_position = next_state.get_enemy_position()
-            next_step = current_step + 1
-            next_state_tuple = (next_position, remaining_targets, next_enemy_position, next_step % 20)
+            next_enemy_step = (initial_enemy_step + len(path) + 1) % cycle_length
+            next_state_tuple = (next_position, remaining_targets, next_enemy_step)
             
             if new_cost < visited.get(next_state_tuple, float('inf')):
                 visited[next_state_tuple] = new_cost
-                heapq.heappush(priority_queue, (new_cost, counter, next_state, path + [action], next_step))
+                heapq.heappush(priority_queue, (new_cost, counter, next_state, path + [action]))
                 counter += 1
     
     return []
 
 if __name__ == "__main__":
-    play("easy", ucs_with_wait, delay=50)
+    play("easy", ucs, delay=50)
