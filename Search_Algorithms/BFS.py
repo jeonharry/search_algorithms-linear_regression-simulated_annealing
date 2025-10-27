@@ -6,7 +6,7 @@ def bfs(initial_state):
     frontier = deque()
     frontier.append((initial_state,[]))
     explored = set()
-    explored.add((initial_state.get_agent_position(),initial_state.get_targets_frozenset()))
+    explored.add(initial_state)
 
     while frontier:
         current_state, actions = frontier.popleft()
@@ -18,11 +18,11 @@ def bfs(initial_state):
             continue
 
         for action, cost, successor in current_state.get_successors():
-            if (successor.get_agent_position(), successor.get_targets_frozenset()) not in explored:
+            if successor not in explored:
                 frontier.append((successor, actions + [action]))
-                explored.add((successor.get_agent_position(), successor.get_targets_frozenset()))
+                explored.add(successor)
 
     return []
 
 if __name__ == "__main__":
-    play('easy', bfs, delay=500)
+    play('easy', bfs, delay=100)
