@@ -85,7 +85,7 @@ def astar(initial_state):
         except ValueError:
             initial_enemy_step = 0
     
-    def heuristic(state, weight=2):
+    def heuristic(state, weight=1):
         agent_pos = state.get_agent_position()
         targets = state.get_targets_positions()
         enemy_pos = state.get_enemy_position()
@@ -185,7 +185,7 @@ def astar_with_wait(initial_state):
         except ValueError:
             initial_enemy_step = 0
     
-    def heuristic(state):
+    def heuristic(state, weight=1):
         agent_pos = state.get_agent_position()
         targets = state.get_targets_positions()
         enemy_pos = state.get_enemy_position()
@@ -199,10 +199,10 @@ def astar_with_wait(initial_state):
         
         if enemy_pos is not None:
             dist_to_enemy = manhattan_distance(agent_pos, enemy_pos)
-            if dist_to_enemy <= 5:
-                h += (2 ** (6 - dist_to_enemy)) * 100
+            if dist_to_enemy <= 2:
+                h += 1000 * (3 - dist_to_enemy)
         
-        return h * 2.5
+        return h * weight
     
     def search_to_next_target(start_state, base_actions_count):
         frontier = []
@@ -284,4 +284,4 @@ def astar_with_wait(initial_state):
     return total_actions
 
 if __name__ == "__main__":
-    play("hard", astar, delay=50)
+    play("easy", astar, delay=50)
