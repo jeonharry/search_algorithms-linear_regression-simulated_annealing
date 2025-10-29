@@ -55,7 +55,6 @@ DIRECTIONS = {
     'R': (0, 1)
 }
 
-# Global reference for the current game (simplified approach)
 _current_game = None
 
 
