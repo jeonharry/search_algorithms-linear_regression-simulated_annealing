@@ -19,7 +19,7 @@ def ucs(initial_state):
 
         for action, cost, successor in current_state.get_successors():
             total_cost = current_cost + cost
-            if ( successor not in explored
+            if (successor not in explored
                     or total_cost < explored[successor][0]):
                 explored[successor] = (total_cost, explored[current_state][1] + [action])
                 counter += 1
