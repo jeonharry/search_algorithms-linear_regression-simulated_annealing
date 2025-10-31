@@ -3,9 +3,9 @@ from math import sqrt
 from env.env import play
 import heapq
 
-def astar(initial_state):
+def astar(initial_state, weight=60):
     counter = 0
-    start_h = heuristic(initial_state)
+    start_h = heuristic(initial_state, weight)
     frontier = [(start_h, 0, counter, initial_state)]
     explored = {initial_state: (0, [])}
 
@@ -24,7 +24,7 @@ def astar(initial_state):
                     or total_cost < explored[successor][0]):
                 explored[successor] = (total_cost, explored[current_state][1] + [action])
                 counter += 1
-                new_f = total_cost + heuristic(successor)
+                new_f = total_cost + heuristic(successor, weight)
                 heapq.heappush(frontier, (new_f, total_cost, counter, successor))
 
     return []
@@ -70,7 +70,7 @@ def mst(_edges, _n):
                 break
     return total_weight
 
-def heuristic(state):
+def heuristic(state, weight):
     agent_pos = state.get_agent_position()
     nodes = [agent_pos] + state.get_targets_positions()
     edges = []
@@ -80,7 +80,7 @@ def heuristic(state):
     n = len(nodes)
     length = mst(edges, n)
 
-    return 40 * length
+    return weight * length
 
 if __name__ == "__main__":
     play("hard", astar, delay=100)
